@@ -10,58 +10,58 @@
 
 ## 💡 Impact Snapshot
 
-* **Engineered per-partition state isolation**, resolving critical edge-case failures in multi-partition Kafka consumer backoff mechanisms.
-* **Enhanced distributed message reliability**, preventing premature Dead Letter Queue (DLQ) routing in high-throughput enterprise applications.
-* **Resolved complex concurrency bugs**, ensuring thread-safe state management within core Spring execution flows.
-* **Contributed production-grade fixes**, directly impacting developers and systems leveraging the Spring ecosystem globally.
+* **Implemented fail-fast architectural validations**, preventing cascading runtime initialization failures in Kafka message-driven topologies.
+* **Engineered framework extensibility**, architecting custom validation extension points across Spring WebFlux and Spring MVC.
+* **Clarified complex transaction management** behavior for multi-manager enterprise distributed systems, improving operational determinism.
+* **Contributed production-grade code**, directly impacting developers and systems leveraging the Spring ecosystem globally.
 
 ---
 
 ## 🔥 Key Contributions
 
-### Fix: Kafka Consumer Multi-Partition Backoff State Corruption
-* **Problem:** In multi-partition Kafka batch listener setups, a successful batch execution in one partition inadvertently cleared the backoff state of another failing partition, bypassing retry delays.
-* **Root Cause:** Backoff state was managed at the listener container level rather than being strictly isolated per `TopicPartition`, causing state pollution during concurrent processing.
-* **Solution:** Engineered per-partition backoff state tracking, fundamentally decoupling retry mechanisms across concurrent Kafka streams.
-* **Impact:** Drastically improved message processing fault tolerance, eliminating skipped retries and premature message failures in distributed systems.
-* **PR Link:** [spring-projects/spring-kafka#4399](https://github.com/spring-projects/spring-kafka/pull/4399)
-* **Tech Concepts:** Kafka, Concurrency, Fault Tolerance, State Isolation
+### 1. Fail-Fast Validation for Kafka `@RetryableTopic`
+* **Problem:** Invalid `@RetryableTopic` configurations were not caught during application startup, leading to delayed runtime failures when message processing containers attempted to initialize in production.
+* **Root Cause:** Missing structural validation for complex retry topologies during the early context initialization phase.
+* **Solution:** Implemented fail-fast structural validation checks for `@RetryableTopic`, ensuring configurations are aggressively verified at startup before application traffic is accepted.
+* **Impact:** Drastically improved developer experience and system reliability by preventing hidden runtime crashes in message-driven applications.
+* **PR Link:** [spring-projects/spring-kafka#4397](https://github.com/spring-projects/spring-kafka/pull/4397)
+* **Tech Concepts:** Apache Kafka, Spring Boot, Fail-Fast Design, Distributed Systems
 
-### Feature: [Contribution Title 2]
-* **Problem:** [Describe the production-level issue or missing capability]
-* **Root Cause:** [Technical limitation or architectural gap]
-* **Solution:** [What you specifically engineered or optimized]
-* **Impact:** [How it improved scalability, performance, or developer experience]
-* **PR Link:** [spring-projects/spring-framework#XXXX](https://github.com/spring-projects/spring-framework)
-* **Tech Concepts:** Spring Core, Multithreading, Memory Management
+### 2. Extensibility Patterns in Spring WebFlux
+* **Problem:** Developers lacked the ability to seamlessly inject custom validation logic into WebFlux, creating a frustrating architectural divergence from Spring MVC’s capabilities.
+* **Root Cause:** Hardcoded execution flows in `ModelAttributeMethodArgumentResolver` restricted the injection of custom validators into the reactive pipeline.
+* **Solution:** Architected protected extension points within the core resolver, mirroring Spring MVC’s extensibility patterns natively for WebFlux.
+* **Impact:** Enabled enterprise developers to implement highly customized payload validation rules without boilerplate code in reactive WebFlux applications.
+* **PR Link:** [spring-projects/spring-framework#36697](https://github.com/spring-projects/spring-framework/pull/36697)
+* **Tech Concepts:** Java, WebFlux, Spring MVC, Reactive Programming, API Design
 
-### Optimization: [Contribution Title 3]
-* **Problem:** [Describe the performance bottleneck or bug]
-* **Root Cause:** [Technical reason behind the issue]
-* **Solution:** [Your implementation and algorithmic improvement]
-* **Impact:** [Metrics or reliability outcomes]
-* **PR Link:** [spring-projects/spring-kafka#XXXX](https://github.com/spring-projects/spring-kafka)
-* **Tech Concepts:** Event-Driven Architecture, Performance Optimization
+### 3. Clarifying Enterprise Transaction Management Core
+* **Problem:** Enterprise applications utilizing multiple transaction managers on a single resource faced undocumented edge-cases and ambiguous behavior during concurrent operations.
+* **Root Cause:** Ambiguity in the core Spring transaction orchestration layer regarding shared resource handling and isolation semantics.
+* **Solution:** Researched, mapped, and clarified complex transaction management behaviors, explicitly defining isolation and synchronization semantics in the core framework.
+* **Impact:** Improved framework clarity and deterministic behavior for high-stakes enterprise systems relying on robust transaction integrity.
+* **PR Link:** [spring-projects/spring-framework#36689](https://github.com/spring-projects/spring-framework/pull/36689)
+* **Tech Concepts:** Distributed Transactions, Concurrency Control, Spring Core
 
 ---
 
-## 🧠 Deep Dive: Architecting Per-Partition Backoff Recovery
+## 🧠 Deep Dive: Architecting Protected Extension Points in WebFlux
 
 **System Behavior:**
-Spring Kafka batch listeners consume messages concurrently across multiple partitions. Upon processing failures, a backoff mechanism controls retry delays before routing messages to a Dead Letter Queue (DLQ). 
+In Spring WebFlux, data binding and validation occur automatically during the resolution of controller method arguments. The `ModelAttributeMethodArgumentResolver` is the engine that handles this phase for model attributes, operating deeply within the reactive pipeline.
 
-**Failure Scenario:**
-During high-load, concurrent multi-partition processing, Partition A experiences a transient failure and enters a backoff state. Simultaneously, Partition B successfully processes a batch. The success in Partition B triggers a global state reset, clearing Partition A's backoff counter. Consequently, Partition A immediately retries without the configured delay, overloading downstream services or prematurely failing.
+**Limitation Scenario:**
+Enterprise applications often require highly specific, domain-level validation rules to execute *before* the main controller logic runs. In Spring MVC, developers could easily hook into this validation phase. However, in WebFlux, the rigid internal structure of the reactive resolver completely encapsulated the validation execution, forcing developers to write redundant, manual validation boilerplate inside every single controller.
 
-**Debugging Approach:**
-1. Reproduced the race condition by simulating concurrent partition loads in a localized Kafka environment.
-2. Traced the execution lifecycle through `FailedBatchProcessor` and `SeekToCurrentErrorHandler`.
-3. Identified the shared state map lacking partition-level granularity as the root cause of the cross-partition state mutations.
+**Engineering Approach:**
+1. Traced the argument resolution lifecycle in both `spring-webmvc` and `spring-webflux` to identify exact points of divergence.
+2. Pinpointed the exact phase during `bindRequestParameters` where structural payload validation occurs within the reactive stream.
+3. Designed an open-closed approach: modifying the core framework class to be open for extension but closed for modification.
 
 **Final Solution & Trade-offs:**
-Redesigned the error-handling state machine to track backoff contexts explicitly by `TopicPartition`. 
-* *Trade-off Considered:* Evaluated using ThreadLocal storage versus a partition-keyed `ConcurrentHashMap`. Opted for the map to ensure correctness across asynchronous rebalances and thread-pool executions without memory leaks.
-* *Outcome:* Ensured complete isolation of retry mechanisms, guaranteeing that a successful commit on one partition never corrupts the backoff trajectory of another.
+Exposed new `protected` extension points within the reactive `ModelAttributeMethodArgumentResolver`.
+* *Trade-off Considered:* Creating an entirely new functional interface vs. exposing protected methods on the existing resolver class. I opted for protected methods to guarantee backwards compatibility and minimize pipeline disruption, while perfectly aligning the design with the proven MVC paradigm.
+* *Outcome:* Empowered developers globally to inject sophisticated, reactive custom validation logic, significantly enhancing Spring WebFlux's enterprise readiness.
 
 ---
 
@@ -69,8 +69,9 @@ Redesigned the error-handling state machine to track backoff contexts explicitly
 
 *(Replace placeholders with actual screenshots)*
 
-### Merged Pull Request
-![Merged PR](https://via.placeholder.com/800x400/1a1a1a/ffffff?text=Screenshot:+Merged+PR+4399)
+### Merged Pull Requests
+![Merged PR 4397](https://via.placeholder.com/800x400/1a1a1a/ffffff?text=Screenshot:+Merged+PR+4397)
+![Merged PR 36697](https://via.placeholder.com/800x400/1a1a1a/ffffff?text=Screenshot:+Merged+PR+36697)
 
 ### Technical Discussion & Code Architecture
 ![GitHub Discussion](https://via.placeholder.com/800x400/1a1a1a/ffffff?text=Screenshot:+GitHub+Discussion+and+Code)
@@ -80,9 +81,9 @@ Redesigned the error-handling state machine to track backoff contexts explicitly
 ## 🧰 Tech Stack Involved
 
 * **Languages:** Java
-* **Ecosystem:** Spring Boot, Spring Kafka, Spring Framework
-* **Core Domains:** Distributed Systems, Message Brokers, Multithreading, Concurrency Control
-* **Engineering Skills:** Complex Debugging, Root Cause Analysis, Performance Optimization
+* **Ecosystem:** Spring Boot, Spring Kafka, Spring Framework, Spring WebFlux, Spring MVC
+* **Core Domains:** Distributed Systems, Message Brokers, Reactive Programming, API Architecture
+* **Engineering Skills:** Complex Debugging, Framework Architecture, Fail-Fast Principles
 
 ---
 
