@@ -67,14 +67,18 @@ Exposed new `protected` extension points within the reactive `ModelAttributeMeth
 
 ## 📊 Visual Proof
 
-*(Replace placeholders with actual screenshots)*
-
 ### Merged Pull Requests
-![Merged PR 4397](https://via.placeholder.com/800x400/1a1a1a/ffffff?text=Screenshot:+Merged+PR+4397)
-![Merged PR 36697](https://via.placeholder.com/800x400/1a1a1a/ffffff?text=Screenshot:+Merged+PR+36697)
+<a href="https://github.com/spring-projects/spring-kafka/pull/4397">
+  <img src="https://opengraph.githubassets.com/1/spring-projects/spring-kafka/pull/4397" width="48%" alt="PR 4397">
+</a>
+<a href="https://github.com/spring-projects/spring-framework/pull/36697">
+  <img src="https://opengraph.githubassets.com/1/spring-projects/spring-framework/pull/36697" width="48%" alt="PR 36697">
+</a>
 
-### Technical Discussion & Code Architecture
-![GitHub Discussion](https://via.placeholder.com/800x400/1a1a1a/ffffff?text=Screenshot:+GitHub+Discussion+and+Code)
+### Technical Discussion & Enterprise Architecture Impact
+<a href="https://github.com/spring-projects/spring-framework/pull/36689">
+  <img src="https://opengraph.githubassets.com/1/spring-projects/spring-framework/pull/36689" width="80%" alt="PR 36689">
+</a>
 
 ---
 
@@ -89,6 +93,6 @@ Exposed new `protected` extension points within the reactive `ModelAttributeMeth
 
 ## 🔗 Quick Links
 
-* [GitHub Profile](https://github.com/yourusername)
-* [LinkedIn](https://linkedin.com/in/yourusername)
-* [Resume / Portfolio](https://yourwebsite.com)
+* [GitHub Profile](https://github.com/Arbaz4Sayyad)
+* [LinkedIn](https://www.linkedin.com/in/arbaz-sayyad)
+* [Portfolio](https://arbaz4sayyad.github.io/MyPortfolio/)
